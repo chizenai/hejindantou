@@ -631,6 +631,8 @@
                 this.speed = speed;
                 this.vx = 0;
                 this.vy = 0;
+                this.gravity = 0.6;
+                this.onGround = false;
                 this.active = true;
                 this.facingRight = false;
                 this.lastShotTime = 0;
@@ -650,7 +652,25 @@
                     this.vx = 0;
                 }
                 
+                this.vy += this.gravity;
                 this.x += this.vx;
+                this.y += this.vy;
+                
+                this.onGround = false;
+                for (const platform of platforms) {
+                    if (this.collidesWith(platform) && this.vy > 0 &&
+                        this.y + this.height - this.vy <= platform.y) {
+                        this.y = platform.y - this.height;
+                        this.vy = 0;
+                        this.onGround = true;
+                    }
+                }
+                
+                if (this.y + this.height > canvas.height - 50) {
+                    this.y = canvas.height - 50 - this.height;
+                    this.vy = 0;
+                    this.onGround = true;
+                }
                 
                 const now = Date.now();
                 if (Math.abs(dx) < 500 && now - this.lastShotTime > this.shootCooldown) {
@@ -787,12 +807,53 @@
                 super(x, y, 70, 40, 80, 2);
                 this.floatOffset = 0;
                 this.shootCooldown = 1500;
+                this.gravity = 0;
+                this.baseY = y;
             }
             
             update() {
-                super.update();
+                if (!player) return;
+                
+                const dx = player.x - this.x;
+                
+                this.facingRight = dx > 0;
+                
+                if (Math.abs(dx) < 800 && Math.abs(dx) > 50) {
+                    this.vx = this.facingRight ? this.speed : -this.speed;
+                } else {
+                    this.vx = 0;
+                }
+                
+                this.x += this.vx;
+                
                 this.floatOffset += 0.1;
-                this.y += Math.sin(this.floatOffset) * 0.5;
+                this.y = this.baseY + Math.sin(this.floatOffset) * 20;
+                
+                const now = Date.now();
+                if (Math.abs(dx) < 500 && now - this.lastShotTime > this.shootCooldown) {
+                    this.shootAtPlayer();
+                    this.lastShotTime = now;
+                }
+            }
+            
+            shootAtPlayer() {
+                if (!player) return;
+                
+                const bulletX = this.x + (this.facingRight ? this.width : 0);
+                const bulletY = this.y + this.height / 2;
+                
+                const dx = player.x + player.width / 2 - bulletX;
+                const dy = player.y + player.height / 2 - bulletY;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                
+                const bulletSpeed = 8;
+                const bulletVx = (dx / dist) * bulletSpeed;
+                const bulletVy = (dy / dist) * bulletSpeed;
+                
+                enemyBullets.push(new Bullet(bulletX, bulletY, bulletVx, bulletVy, {
+                    color: '#FF0000',
+                    damage: 25
+                }));
             }
             
             draw() {
@@ -988,15 +1049,17 @@
             destructibles.push(new Destructible(2200, 350, 40, 80, 50));
             destructibles.push(new Destructible(2500, 290, 40, 80, 50));
             
-            enemies.push(new Infantry(500, 440));
-            enemies.push(new Infantry(800, 440));
-            enemies.push(new Tank(1100, 390));
-            enemies.push(new Infantry(1400, 440));
-            enemies.push(new Helicopter(1700, 200));
-            enemies.push(new Infantry(2000, 440));
-            enemies.push(new Tank(2300, 390));
-            enemies.push(new Helicopter(2600, 200));
-            enemies.push(new Infantry(2800, 440));
+            const groundY = canvas.height - 50;
+            
+            enemies.push(new Infantry(500, groundY - 50));
+            enemies.push(new Infantry(800, groundY - 50));
+            enemies.push(new Tank(1100, groundY - 60));
+            enemies.push(new Infantry(1400, groundY - 50));
+            enemies.push(new Helicopter(1700, 300));
+            enemies.push(new Infantry(2000, groundY - 50));
+            enemies.push(new Tank(2300, groundY - 60));
+            enemies.push(new Helicopter(2600, 300));
+            enemies.push(new Infantry(2750, groundY - 50));
         }
         
         // 更新游戏
@@ -1117,7 +1180,8 @@
                 }
             }
             
-            levelProgress = Math.min(100, (player.x / 2800) * 100);
+            const maxLevelX = 2900;
+            levelProgress = Math.min(100, (player.x / maxLevelX) * 100);
             
             if (levelProgress >= 100 && enemies.length === 0 && gameState !== GameState.VICTORY) {
                 showVictory();
