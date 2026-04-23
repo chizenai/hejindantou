@@ -156,6 +156,12 @@
             <p>按 P 继续游戏</p>
             <button class="btn" id="resumeBtn">继续游戏</button>
         </div>
+        
+        <div id="victoryScreen" class="hidden">
+            <h1>关卡完成！</h1>
+            <p id="victoryScore">得分: 0</p>
+            <button class="btn" id="nextLevelBtn">继续游戏</button>
+        </div>
     </div>
 
     <script>
@@ -165,9 +171,11 @@
         const startScreen = document.getElementById('startScreen');
         const gameOverScreen = document.getElementById('gameOverScreen');
         const pauseScreen = document.getElementById('pauseScreen');
+        const victoryScreen = document.getElementById('victoryScreen');
         const startBtn = document.getElementById('startBtn');
         const restartBtn = document.getElementById('restartBtn');
         const resumeBtn = document.getElementById('resumeBtn');
+        const nextLevelBtn = document.getElementById('nextLevelBtn');
         
         // 游戏状态
         const GameState = {
@@ -375,6 +383,7 @@
                     this.lives--;
                     if (this.lives <= 0) {
                         gameState = GameState.GAMEOVER;
+                        showGameOver();
                     } else {
                         this.health = 100;
                         this.x = camera.x + 100;
@@ -1098,8 +1107,8 @@
             
             levelProgress = Math.min(100, (camera.x / 2500) * 100);
             
-            if (levelProgress >= 100 && enemies.length === 0) {
-                gameState = GameState.VICTORY;
+            if (levelProgress >= 100 && enemies.length === 0 && gameState !== GameState.VICTORY) {
+                showVictory();
             }
         }
         
@@ -1118,45 +1127,51 @@
                 ctx.fillRect(i - camera.x % 20, canvas.height - 50, 2, 50);
             }
             
-            for (const platform of platforms) {
-                platform.draw();
+            if (gameState === GameState.PLAYING || gameState === GameState.PAUSED) {
+                for (const platform of platforms) {
+                    platform.draw();
+                }
+                
+                for (const dest of destructibles) {
+                    dest.draw();
+                }
+                
+                for (const enemy of enemies) {
+                    enemy.draw();
+                }
+                
+                if (player) {
+                    player.draw();
+                }
+                
+                for (const bullet of bullets) {
+                    bullet.draw();
+                }
+                
+                for (const bullet of enemyBullets) {
+                    bullet.draw();
+                }
+                
+                for (const grenade of grenades) {
+                    grenade.draw();
+                }
+                
+                for (const explosion of explosions) {
+                    explosion.draw();
+                }
+                
+                for (const particle of particles) {
+                    particle.draw();
+                }
+                
+                for (const powerup of powerups) {
+                    powerup.draw();
+                }
+                
+                if (player) {
+                    updateUI();
+                }
             }
-            
-            for (const dest of destructibles) {
-                dest.draw();
-            }
-            
-            for (const enemy of enemies) {
-                enemy.draw();
-            }
-            
-            player.draw();
-            
-            for (const bullet of bullets) {
-                bullet.draw();
-            }
-            
-            for (const bullet of enemyBullets) {
-                bullet.draw();
-            }
-            
-            for (const grenade of grenades) {
-                grenade.draw();
-            }
-            
-            for (const explosion of explosions) {
-                explosion.draw();
-            }
-            
-            for (const particle of particles) {
-                particle.draw();
-            }
-            
-            for (const powerup of powerups) {
-                powerup.draw();
-            }
-            
-            updateUI();
         }
         
         // 绘制滚动背景
@@ -1234,6 +1249,16 @@
             startScreen.classList.add('hidden');
             gameOverScreen.classList.add('hidden');
             pauseScreen.classList.add('hidden');
+            victoryScreen.classList.add('hidden');
+        }
+        
+        // 下一关
+        function nextLevel() {
+            currentLevel++;
+            levelProgress = 0;
+            initLevel();
+            victoryScreen.classList.add('hidden');
+            gameState = GameState.PLAYING;
         }
         
         // 游戏结束
@@ -1252,6 +1277,13 @@
                 gameState = GameState.PLAYING;
                 pauseScreen.classList.add('hidden');
             }
+        }
+        
+        // 胜利函数
+        function showVictory() {
+            gameState = GameState.VICTORY;
+            document.getElementById('victoryScore').textContent = `得分: ${score}`;
+            victoryScreen.classList.remove('hidden');
         }
         
         // 键盘事件
@@ -1294,6 +1326,7 @@
         startBtn.addEventListener('click', startGame);
         restartBtn.addEventListener('click', startGame);
         resumeBtn.addEventListener('click', togglePause);
+        nextLevelBtn.addEventListener('click', nextLevel);
         
         // 启动游戏循环
         gameLoop();
