@@ -638,11 +638,13 @@
             }
             
             update() {
+                if (!player) return;
+                
                 const dx = player.x - this.x;
                 
                 this.facingRight = dx > 0;
                 
-                if (Math.abs(dx) < 400 && Math.abs(dx) > 100) {
+                if (Math.abs(dx) < 800 && Math.abs(dx) > 50) {
                     this.vx = this.facingRight ? this.speed : -this.speed;
                 } else {
                     this.vx = 0;
@@ -651,7 +653,7 @@
                 this.x += this.vx;
                 
                 const now = Date.now();
-                if (Math.abs(dx) < 400 && now - this.lastShotTime > this.shootCooldown) {
+                if (Math.abs(dx) < 500 && now - this.lastShotTime > this.shootCooldown) {
                     this.shoot();
                     this.lastShotTime = now;
                 }
@@ -1005,7 +1007,7 @@
             
             const targetCameraX = player.x - canvas.width / 3;
             camera.x += (targetCameraX - camera.x) * 0.1;
-            camera.x = Math.max(0, Math.min(camera.x, 2500));
+            camera.x = Math.max(0, Math.min(camera.x, 3000 - canvas.width));
             
             for (const enemy of enemies) {
                 enemy.update();
@@ -1016,8 +1018,11 @@
                 bullet.update();
                 
                 for (const enemy of enemies) {
-                    if (bullet.active && bullet.x > enemy.x && bullet.x < enemy.x + enemy.width &&
-                        bullet.y > enemy.y && bullet.y < enemy.y + enemy.height) {
+                    if (bullet.active && 
+                        bullet.x < enemy.x + enemy.width &&
+                        bullet.x + bullet.width > enemy.x &&
+                        bullet.y < enemy.y + enemy.height &&
+                        bullet.y + bullet.height > enemy.y) {
                         
                         enemy.takeDamage(bullet.weapon.damage);
                         
@@ -1046,8 +1051,11 @@
                 }
                 
                 for (const dest of destructibles) {
-                    if (bullet.active && bullet.x > dest.x && bullet.x < dest.x + dest.width &&
-                        bullet.y > dest.y && bullet.y < dest.y + dest.height) {
+                    if (bullet.active && 
+                        bullet.x < dest.x + dest.width &&
+                        bullet.x + bullet.width > dest.x &&
+                        bullet.y < dest.y + dest.height &&
+                        bullet.y + bullet.height > dest.y) {
                         
                         dest.takeDamage(bullet.weapon.damage);
                         
@@ -1062,7 +1070,11 @@
             for (const bullet of enemyBullets) {
                 bullet.update();
                 
-                if (bullet.active && player.collidesWith(bullet)) {
+                if (bullet.active && player &&
+                    bullet.x < player.x + player.width &&
+                    bullet.x + bullet.width > player.x &&
+                    bullet.y < player.y + player.height &&
+                    bullet.y + bullet.height > player.y) {
                     player.takeDamage(25);
                     bullet.active = false;
                 }
@@ -1105,7 +1117,7 @@
                 }
             }
             
-            levelProgress = Math.min(100, (camera.x / 2500) * 100);
+            levelProgress = Math.min(100, (player.x / 2800) * 100);
             
             if (levelProgress >= 100 && enemies.length === 0 && gameState !== GameState.VICTORY) {
                 showVictory();
