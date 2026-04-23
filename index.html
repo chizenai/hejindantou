@@ -1178,10 +1178,31 @@
                 if (player.collidesWith(enemy)) {
                     player.takeDamage(20);
                     
-                    const overlapX = player.x + player.width / 2 - (enemy.x + enemy.width / 2);
-                    const pushDirection = overlapX > 0 ? 1 : -1;
-                    player.x += pushDirection * 30;
-                    enemy.x -= pushDirection * 20;
+                    const overlapLeft = (player.x + player.width) - enemy.x;
+                    const overlapRight = (enemy.x + enemy.width) - player.x;
+                    const overlapTop = (player.y + player.height) - enemy.y;
+                    const overlapBottom = (enemy.y + enemy.height) - player.y;
+                    
+                    const minOverlapX = Math.min(overlapLeft, overlapRight);
+                    const minOverlapY = Math.min(overlapTop, overlapBottom);
+                    
+                    if (minOverlapX < minOverlapY) {
+                        if (overlapLeft < overlapRight) {
+                            player.x = enemy.x - player.width;
+                        } else {
+                            player.x = enemy.x + enemy.width;
+                        }
+                        player.vx = 0;
+                    } else {
+                        if (overlapTop < overlapBottom) {
+                            player.y = enemy.y - player.height;
+                            player.vy = 0;
+                            player.onGround = true;
+                        } else {
+                            player.y = enemy.y + enemy.height;
+                            player.vy = 0;
+                        }
+                    }
                 }
             }
             
